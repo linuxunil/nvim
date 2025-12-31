@@ -13,6 +13,7 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 		os.exit(1)
 	end
 end
+
 vim.opt.rtp:prepend(lazypath)
 
 -- Make sure to setup `mapleader` and `maplocalleader` before
@@ -33,7 +34,6 @@ require("lazy").setup({
 		-- import your plugins
 		{ import = "plugins" },
 	},
-	install = { colorscheme = { "catppuccin" } },
 	checker = { enabled = true },
 }, {
 	ui = {
@@ -56,7 +56,6 @@ require("lazy").setup({
 		},
 	},
 })
-
 require("options")
 require("keymaps")
 require("autocmds")

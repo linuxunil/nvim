@@ -148,28 +148,6 @@ return {
 				},
 			})
 
-			-- Python environment detection for uv projects
-			local function get_python_path()
-				-- Check if we're in a uv project
-				local uv_lock = vim.fn.findfile("uv.lock", ".;")
-				local pyproject = vim.fn.findfile("pyproject.toml", ".;")
-
-				if uv_lock ~= "" or pyproject ~= "" then
-					-- Use uv to get Python path
-					local handle = io.popen("uv run which python 2>/dev/null")
-					if handle then
-						local result = handle:read("*a")
-						handle:close()
-						if result and result ~= "" then
-							return vim.trim(result)
-						end
-					end
-				end
-
-				-- Fallback to system Python
-				return vim.fn.exepath("python3") or vim.fn.exepath("python")
-			end
-
 			-- LSP servers and clients are able to communicate to each other what features they support.
 			--  By default, Neovim doesn't support everything that is in the LSP specification.
 			--  When you add blink.cmp, luasnip, etc. Neovim now has *more* capabilities.
@@ -185,71 +163,71 @@ return {
 			--  - capabilities (table): Override fields in capabilities. Can be used to disable certain LSP features.
 			--  - settings (table): Override the default settings passed when initializing the server.
 			--        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
+			--
+			-- NOTE: Language-specific keybindings and overrides are in lua/plugins/lang.lua
+			--   - Rust: rust_analyzer with cargo, clippy
+			--   - Elixir: expert (elixir-ls) with mix format, credo
+			--   - Lua: lua_ls for Neovim configuration only
 			local servers = {
-				gopls = {
+				-- Rust LSP (see lua/plugins/lang.lua for language-specific config)
+				rust_analyzer = {
 					settings = {
-						gopls = {
-							analyses = {
-								fieldalignment = true,
-								shadow = true,
-								unusedparams = true,
-								unusedwrite = true,
+						["rust-analyzer"] = {
+							cargo = {
+								allFeatures = true,
+								loadOutDirsFromCheck = true,
+								buildScripts = {
+									enable = true,
+								},
 							},
-							staticcheck = true,
-							gofumpt = true,
+							checkOnSave = {
+								command = "clippy",
+							},
+							procMacro = {
+								enable = true,
+							},
 						},
 					},
 				},
-				ruff = {},
-
-				-- pyright = {
-				--   settings = {
-				--     python = {
-				--       pythonPath = get_python_path(),
-				--       analysis = {
-				--         -- Disable pyright's linting (let ruff handle it)
-				--         typeCheckingMode = 'basic', -- or "strict" if you want more type checking
-				--         autoSearchPaths = true,
-				--         useLibraryCodeForTypes = true,
-				--         autoImportCompletions = true,
-				--       },
-				--     },
-				--   },
-				--   -- Disable pyright's formatting and other capabilities
-				--   capabilities = (function()
-				--     local caps = vim.tbl_deep_extend('force', {}, capabilities)
-				--     caps.textDocument.formatting = false
-				--     caps.textDocument.rangeFormatting = false
-				--     caps.textDocument.codeAction = false -- Let ruff handle code actions
-				--     return caps
-				--   end)(),
-				-- },
-				-- basedpyright = {
-				-- 	settings = {
-				-- 		basedpyright = {
-				-- 			-- Disable linting (let ruff handle it)
-				-- 			disableOrganizeImports = true,
-				-- 			analysis = {
-				-- 				typeCheckingMode = "basic",
-				-- 				autoSearchPaths = true,
-				-- 				useLibraryCodeForTypes = true,
-				-- 			},
-				-- 		},
-				-- 	},
-				-- 	-- Disable formatting and other capabilities
-				-- 	capabilities = (function()
-				-- 		local caps = vim.tbl_deep_extend("force", {}, capabilities)
-				-- 		caps.textDocument.formatting = false
-				-- 		caps.textDocument.rangeFormatting = false
-				-- 		caps.textDocument.codeAction = false
-				-- 		return caps
-				-- 	end)(),
-				-- },
-
+				-- Elixir LSP - Expert (see lua/plugins/lang.lua for language-specific config)
+				expert = {
+					keys = {
+						{
+							"<leader>cp",
+							function()
+								local params = vim.lsp.util.make_position_params()
+								vim.lsp.execute({
+									command = "manipulatePipes:serverid",
+									arguments = {
+										"toPipe",
+										params.textDocument.uri,
+										params.position.line,
+										params.position.character,
+									},
+								})
+							end,
+							desc = "To Pipe",
+						},
+						{
+							"<leader>cP",
+							function()
+								local params = vim.lsp.util.make_position_params()
+								vim.lsp.execute({
+									command = "manipulatePipes:serverid",
+									arguments = {
+										"fromPipe",
+										params.textDocument.uri,
+										params.position.line,
+										params.position.character,
+									},
+								})
+							end,
+							desc = "From Pipe",
+						},
+					},
+				},
+				-- Lua LSP (see lua/plugins/lang.lua for language-specific config)
 				lua_ls = {
-					-- cmd = { ... },
-					-- filetypes = { ... },
-					-- capabilities = {},
 					settings = {
 						Lua = {
 							completion = {
@@ -278,7 +256,6 @@ return {
 			local ensure_installed = vim.tbl_keys(servers or {})
 			vim.list_extend(ensure_installed, {
 				"stylua", -- Used to format Lua code
-				"ruff",
 			})
 			require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
 
@@ -295,25 +272,6 @@ return {
 						require("lspconfig")[server_name].setup(server)
 					end,
 				},
-			})
-
-			-- LSP keybinds (for non-telescope LSP operations)
-			vim.keymap.set("n", "grn", vim.lsp.buf.rename, { desc = "[G]oto [R]ename" })
-			vim.keymap.set({ "n", "x" }, "gra", vim.lsp.buf.code_action, { desc = "[G]oto [A]ction" })
-			vim.keymap.set("n", "grD", vim.lsp.buf.declaration, { desc = "[G]oto [D]eclaration" })
-
-			-- LSP hover and signature help
-			vim.keymap.set("n", "<leader>K", vim.lsp.buf.hover, { desc = "Hover Documentation" })
-			vim.keymap.set("i", "<C-k>", vim.lsp.buf.signature_help, { desc = "Signature Documentation" })
-
-			-- Register which-key groups
-			vim.api.nvim_create_autocmd("User", {
-				pattern = "VeryLazy",
-				callback = function()
-					require("which-key").add({
-						{ "gr", group = "[G]oto [R]eferences/LSP" },
-					})
-				end,
 			})
 		end,
 	},

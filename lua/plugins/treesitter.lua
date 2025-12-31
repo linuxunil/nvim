@@ -5,17 +5,33 @@ return {
     main = 'nvim-treesitter.configs', -- Sets main module to use for opts
     -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
     opts = {
-      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' },
+      -- Essential parsers for Rust and Elixir development
+      ensure_installed = {
+        -- Core languages
+        'rust',
+        'elixir',
+        'heex', -- Phoenix templates
+        -- Neovim config
+        'lua',
+        'luadoc',
+        'vim',
+        'vimdoc',
+        -- Common formats and utilities
+        'bash',
+        'markdown',
+        'markdown_inline',
+        'query',
+        'diff',
+        'toml', -- For Cargo.toml
+        'json',
+        'yaml',
+      },
       -- Autoinstall languages that are not installed
       auto_install = true,
       highlight = {
         enable = true,
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'ruby' },
       },
-      indent = { enable = true, disable = { 'ruby' } },
+      indent = { enable = true },
     },
     -- There are additional nvim-treesitter modules that you can use to interact
     -- with nvim-treesitter. You should go explore a few and see what interests you:

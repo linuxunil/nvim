@@ -11,7 +11,7 @@ vim.o.number = true
 
 -- Enable mouse mode, can be useful for resizing splits for example!
 vim.o.mouse = "a"
-
+vim.o.conceallevel = 2
 -- Don't show the mode, since it's already in the status line
 vim.o.showmode = false
 
@@ -73,6 +73,7 @@ vim.o.scrolloff = 10
 -- See `:help 'confirm'`
 vim.o.confirm = true
 
+vim.cmd([[colorscheme gruvbox]])
 -- Disable deprecated function warnings
 vim.deprecate = function() end
 
